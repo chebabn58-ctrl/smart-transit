@@ -1,0 +1,229 @@
+
+# Smart Transit and QR Ticketing System
+
+## 1. Project Description
+
+This project is a distributed public transportation
+ticketing system that allows passengers to create
+bookings, generate QR tickets and validate tickets.
+
+## 2. Main Features
+
+- Create passenger bookings.
+- Generate unique ticket identifiers.
+- Generate QR codes in PNG format.
+- Retrieve booking information.
+- Validate tickets.
+- Prevent duplicate ticket usage.
+- Reject nonexistent tickets.
+
+## 3. Technologies
+
+- Python 3.13
+- FastAPI
+- Uvicorn
+- QRCode
+- Pillow
+- Requests
+- PostgreSQL (planned integration)
+- Docker and Docker Compose (planned)
+- Jenkins (planned)
+- Kubernetes (planned)
+
+## 4. Architecture
+
+Passenger -> Booking API (port 8000)
+
+Controller -> Validation Service (port 8001)
+           -> Booking API (HTTP communication)
+
+PostgreSQL will be integrated for persistent storage.
+
+## 5. Project Structure
+
+    smart-transit/
+    |-- booking-api/
+    |   |-- main.py
+    |   |-- requirements.txt
+    |-- validation-service/
+    |   |-- main.py
+    |   |-- requirements.txt
+    |-- .gitignore
+    |-- README.md
+
+## 6. Installation
+
+Create and activate a Python virtual environment:
+
+    python -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+
+Install dependencies:
+
+    pip install -r booking-api/requirements.txt
+    pip install -r validation-service/requirements.txt
+
+## 7. Running the Application
+
+Terminal 1 - Booking API:
+
+    cd booking-api
+    python -m uvicorn main:app --port 8000
+
+Terminal 2 - Validation Service:
+
+    cd validation-service
+    python -m uvicorn main:app --port 8001
+
+Activate the virtual environment in both terminals.
+
+## 8. API Documentation
+
+Booking API:
+http://localhost:8000/docs
+
+Validation Service:
+http://localhost:8001/docs
+
+## 9. API Endpoints
+
+### Booking API
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | / | Welcome message |
+| GET | /health | Health check |
+| POST | /bookings | Create booking |
+| GET | /bookings | List bookings |
+| GET | /bookings/{ticket_id} | Retrieve ticket |
+| GET | /bookings/{ticket_id}/qr | Generate QR code |
+| POST | /bookings/{ticket_id}/use | Mark ticket as used |
+
+### Validation Service
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | / | Welcome message |
+| GET | /health | Health check |
+| POST | /validate | Validate ticket |
+
+## 10. Functional Test Results
+
+| Test | Expected result | Status |
+|------|-----------------|--------|
+| Create booking | 201 Created | Passed |
+| Generate QR code | 200 OK | Passed |
+| Service communication | 200 OK | Passed |
+| First ticket validation | 200 OK | Passed |
+| Duplicate validation | 409 Conflict | Passed |
+| Unknown ticket | 404 Not Found | Passed |
+
+## 11. Configuration
+
+The Validation Service uses the environment variable:
+
+    BOOKING_API_URL
+
+Default local value:
+
+    http://127.0.0.1:8000
+
+This variable must be configured for Docker
+and Kubernetes deployments.
+
+## 12. Team Responsibilities
+
+Student 1:
+- Booking API development.
+- QR code generation.
+- Validation Service development.
+- HTTP communication between services.
+- Manual functional testing.
+
+Student 2:
+- PostgreSQL integration.
+- Persistent storage.
+- Database management.
+- Atomic ticket validation.
+
+Student 3:
+- Dockerfiles.
+- Docker Compose.
+- Container networking.
+
+Student 4:
+- Automated tests.
+- Jenkins CI/CD pipeline.
+- Docker image tagging and registry.
+
+Student 5:
+- Kubernetes deployment.
+- Scaling and recovery.
+- Monitoring.
+
+## 13. Current Project Status
+
+The two application services are functional
+and have been manually tested using Swagger.
+
+Data is currently stored in memory and is lost
+when the Booking API restarts.
+
+PostgreSQL integration is required before
+scaling the Booking API to multiple replicas.
+
+Docker, Jenkins and Kubernetes integration
+will be completed by the other team members.
+
+
+## 14. Web User Interface
+
+A responsive web interface has been developed
+using HTML, CSS and JavaScript.
+
+### Features
+
+- Passenger booking form.
+- QR ticket generation and display.
+- Ticket listing.
+- Ticket validation.
+- Duplicate ticket rejection.
+- Dashboard with real-time ticket statistics.
+
+### Frontend Structure
+
+    frontend/
+    |-- index.html
+    |-- style.css
+    |-- script.js
+
+### Running the Frontend
+
+Open a third terminal from the project root:
+
+    cd frontend
+    python -m http.server 3000
+
+Open the following URL:
+
+    http://localhost:3000
+
+Both backend services must be running.
+
+### Application Ports
+
+- Frontend: 3000
+- Booking API: 8000
+- Validation Service: 8001
+
+CORS middleware is configured in both APIs
+to allow frontend communication.
+
+### Current Limitations
+
+The interface is intended for demonstration.
+Authentication and role-based access control
+are not implemented.
+
+Ticket validation uses the ticket identifier.
+Data persistence requires PostgreSQL integration.

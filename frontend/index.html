@@ -1,0 +1,183 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Transit - QR Ticketing</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Menu lateral -->
+    <aside class="sidebar">
+        <div class="logo">
+            <h2>SmartTransit</h2>
+            <p>Smart Mobility System</p>
+        </div>
+
+        <nav>
+            <button onclick="showPage('dashboard')">
+                🏠 Tableau de bord
+            </button>
+
+            <button onclick="showPage('reservation')">
+                🎫 Réservation
+            </button>
+
+            <button onclick="showPage('tickets')">
+                📋 Mes tickets
+            </button>
+
+            <button onclick="showPage('validation')">
+                ✓ Validation
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            Smart Transit © 2026
+        </div>
+    </aside>
+
+    <!-- Contenu principal -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Smart Transit</h2>
+            <span class="online">Système de transport</span>
+        </header>
+
+        <!-- Tableau de bord -->
+        <section id="dashboard" class="page active">
+
+            <div class="hero">
+                <span>SMART MOBILITY</span>
+                <h1>Voyagez en toute simplicité.</h1>
+                <p>
+                    Réservez votre trajet et obtenez
+                    votre ticket numérique avec QR code.
+                </p>
+
+                <button class="primary-btn"
+                    onclick="showPage('reservation')">
+                    Réserver maintenant →
+                </button>
+            </div>
+
+            <h2>Vue d'ensemble</h2>
+
+            <div class="stats">
+
+                <div class="stat-card">
+                    <span>🎫</span>
+                    <p>Total des tickets</p>
+                    <h2 id="totalTickets">0</h2>
+                </div>
+
+                <div class="stat-card">
+                    <span>🟢</span>
+                    <p>Tickets disponibles</p>
+                    <h2 id="unusedTickets">0</h2>
+                </div>
+
+                <div class="stat-card">
+                    <span>✓</span>
+                    <p>Tickets utilisés</p>
+                    <h2 id="usedTickets">0</h2>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Reservation -->
+        <section id="reservation" class="page">
+
+            <h1>Nouvelle réservation</h1>
+            <p>Choisissez votre trajet de transport.</p>
+
+            <div class="card">
+
+                <form id="bookingForm">
+
+                    <label>Nom du passager</label>
+                    <input type="text"
+                        id="passengerName"
+                        placeholder="Votre nom complet"
+                        required>
+
+                    <label>Ville de départ</label>
+                    <input type="text"
+                        id="departure"
+                        placeholder="Ex : Boumerdes"
+                        required>
+
+                    <label>Destination</label>
+                    <input type="text"
+                        id="destination"
+                        placeholder="Ex : Alger"
+                        required>
+
+                    <button type="submit" class="primary-btn">
+                        Réserver mon ticket
+                    </button>
+
+                </form>
+
+                <div id="bookingResult"></div>
+
+            </div>
+        </section>
+
+        <!-- Liste des tickets -->
+        <section id="tickets" class="page">
+
+            <h1>Mes tickets</h1>
+            <p>Consultez vos réservations et vos QR codes.</p>
+
+            <button class="primary-btn"
+                onclick="loadTickets()">
+                Actualiser les tickets
+            </button>
+
+            <div id="ticketsList"></div>
+
+        </section>
+
+        <!-- Validation -->
+        <section id="validation" class="page">
+
+            <h1>Validation des tickets</h1>
+            <p>Espace réservé à la vérification des tickets.</p>
+
+            <div class="card">
+
+                <form id="validationForm">
+
+                    <label>Identifiant du ticket</label>
+
+                    <input type="text"
+                        id="ticketId"
+                        placeholder="Entrez l'identifiant du ticket"
+                        required>
+
+                    <button type="submit" class="primary-btn">
+                        Valider le ticket
+                    </button>
+
+                </form>
+
+                <div id="validationResult"></div>
+
+            </div>
+        </section>
+
+        <footer>
+            Smart Transit — Projet DevOps & Cloud Computing
+        </footer>
+
+    </main>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
