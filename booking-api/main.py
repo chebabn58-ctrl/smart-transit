@@ -1,19 +1,22 @@
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
-from uuid import uuid4
+from uuid import uuid4, UUID
 from datetime import datetime, timezone
 import qrcode
 from io import BytesIO
 from fastapi.responses import StreamingResponse
-from threading import Lock
 from fastapi.middleware.cors import CORSMiddleware
+
+from database import get_connection
+
 
 app = FastAPI(
     title="Smart Transit - Booking API",
     description="Passenger booking and QR ticket generation",
     version="1.0.0"
 )
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -23,16 +26,22 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
-# Stockage temporaire des reservations
-bookings = {}
-booking_lock = Lock()
 
 
-# Modele de reservation
 class BookingRequest(BaseModel):
     passenger_name: str = Field(min_length=1)
     departure: str = Field(min_length=1)
     destination: str = Field(min_length=1)
+
+
+def parse_ticket_id(ticket_id: str):
+    try:
+        return UUID(ticket_id)
+    except ValueError:
+        raise HTTPException(
+            status_code=404,
+            detail="Ticket not found"
+        )
 
 
 @app.get("/")
@@ -50,59 +59,101 @@ def health():
     }
 
 
-# Creer une reservation
+# Create a booking
 @app.post("/bookings", status_code=201)
 def create_booking(request: BookingRequest):
 
-    ticket_id = str(uuid4())
+    ticket_id = uuid4()
 
-    booking = {
-        "ticket_id": ticket_id,
-        "passenger_name": request.passenger_name,
-        "departure": request.departure,
-        "destination": request.destination,
-        "status": "UNUSED",
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
-
-    bookings[ticket_id] = booking
+    with get_connection() as conn:
+        booking = conn.execute(
+            """
+            INSERT INTO bookings (
+                ticket_id,
+                passenger_name,
+                departure,
+                destination,
+                status
+            )
+            VALUES (%s, %s, %s, %s, 'UNUSED')
+            RETURNING *
+            """,
+            (
+                ticket_id,
+                request.passenger_name,
+                request.departure,
+                request.destination
+            )
+        ).fetchone()
 
     return booking
 
 
-# Afficher toutes les reservations
+# Display all bookings
 @app.get("/bookings")
 def get_bookings():
-    return list(bookings.values())
+
+    with get_connection() as conn:
+        bookings = conn.execute(
+            """
+            SELECT *
+            FROM bookings
+            ORDER BY created_at DESC
+            """
+        ).fetchall()
+
+    return bookings
 
 
-# Rechercher un ticket
+# Search for a ticket
 @app.get("/bookings/{ticket_id}")
 def get_booking(ticket_id: str):
 
-    if ticket_id not in bookings:
+    ticket_uuid = parse_ticket_id(ticket_id)
+
+    with get_connection() as conn:
+        booking = conn.execute(
+            """
+            SELECT *
+            FROM bookings
+            WHERE ticket_id = %s
+            """,
+            (ticket_uuid,)
+        ).fetchone()
+
+    if booking is None:
         raise HTTPException(
             status_code=404,
             detail="Ticket not found"
         )
 
-    return bookings[ticket_id]
+    return booking
 
 
-# Generer le QR code du ticket
+# Generate the ticket QR code
 @app.get("/bookings/{ticket_id}/qr")
 def generate_qr(ticket_id: str):
 
-    if ticket_id not in bookings:
+    ticket_uuid = parse_ticket_id(ticket_id)
+
+    with get_connection() as conn:
+        booking = conn.execute(
+            """
+            SELECT ticket_id
+            FROM bookings
+            WHERE ticket_id = %s
+            """,
+            (ticket_uuid,)
+        ).fetchone()
+
+    if booking is None:
         raise HTTPException(
             status_code=404,
             detail="Ticket not found"
         )
 
-    # Creer le QR code
-    qr_image = qrcode.make(ticket_id)
+    qr_image = qrcode.make(str(booking["ticket_id"]))
 
-    # Convertir le QR code en image PNG
     buffer = BytesIO()
     qr_image.save(buffer, format="PNG")
     buffer.seek(0)
@@ -113,36 +164,54 @@ def generate_qr(ticket_id: str):
     )
 
 
-# Marquer un ticket comme utilise
+# Mark a ticket as used
 @app.post("/bookings/{ticket_id}/use")
 def use_ticket(ticket_id: str):
 
-    with booking_lock:
+    ticket_uuid = parse_ticket_id(ticket_id)
+    now = datetime.now(timezone.utc)
 
-        if ticket_id not in bookings:
-            raise HTTPException(
-                status_code=404,
-                detail="Ticket not found"
-            )
+    # Update only if the ticket is still UNUSED.
+    # This prevents two simultaneous validations.
+    with get_connection() as conn:
+        booking = conn.execute(
+            """
+            UPDATE bookings
+            SET status = 'USED',
+                validated_at = %s
+            WHERE ticket_id = %s
+              AND status = 'UNUSED'
+            RETURNING *
+            """,
+            (now, ticket_uuid)
+        ).fetchone()
 
-        booking = bookings[ticket_id]
+        if booking is None:
+            existing_booking = conn.execute(
+                """
+                SELECT status
+                FROM bookings
+                WHERE ticket_id = %s
+                """,
+                (ticket_uuid,)
+            ).fetchone()
 
-        if booking["status"] == "USED":
+            if existing_booking is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Ticket not found"
+                )
+
             raise HTTPException(
                 status_code=409,
                 detail="Ticket already used"
             )
 
-        booking["status"] = "USED"
+    return {
+        "message": "Ticket validated successfully",
+        "ticket_id": str(booking["ticket_id"]),
+        "status": booking["status"],
+        "validated_at": booking["validated_at"]
+    }
 
-        booking["validated_at"] = (
-            datetime.now(timezone.utc).isoformat()
-        )
-
-        return {
-            "message": "Ticket validated successfully",
-            "ticket_id": ticket_id,
-            "status": "USED",
-            "validated_at": booking["validated_at"]
-        }
 
