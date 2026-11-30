@@ -1,0 +1,67 @@
+
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: smart-transit-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - transit-network
+
+  booking-api:
+    build: ./booking-api
+    container_name: smart-transit-booking
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - transit-network
+
+  validation-service:
+    build: ./validation-service
+    container_name: smart-transit-validation
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      BOOKING_API_URL: http://booking-api:8000
+    depends_on:
+      - booking-api
+    networks:
+      - transit-network
+
+  frontend:
+    build: ./frontend
+    container_name: smart-transit-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - booking-api
+      - validation-service
+    networks:
+      - transit-network
+
+volumes:
+  postgres_data:
+
+networks:
+  transit-network:
+    driver: bridge
