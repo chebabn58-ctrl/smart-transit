@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: validation-service
+  namespace: transit
+spec:
+  # "replicas" is left out on purpose (see booking-api).
+  selector:
+    matchLabels:
+      app: validation-service
+  template:
+    metadata:
+      labels:
+        app: validation-service
+    spec:
+      containers:
+        - name: validation-service
+          image: meriemtouil/transit-validation:2-f52fb4c   # Jenkins replaces the tag on every deploy
+          ports:
+            - containerPort: 8001
+          env:
+            - name: BOOKING_API_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: transit-config
+                  key: BOOKING_API_URL
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: validation-service
+  namespace: transit
+spec:
+  selector:
+    app: validation-service
+  ports:
+    - port: 8001
+      targetPort: 8001
