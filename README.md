@@ -227,3 +227,46 @@ are not implemented.
 
 Ticket validation uses the ticket identifier.
 Data persistence requires PostgreSQL integration.
+
+## CI/CD with Jenkins
+
+The pipeline is defined in the `Jenkinsfile` at the root of the repository. It tests, builds and deploys the three application images (booking-api, validation-service, frontend) to Kubernetes.
+
+### Pipeline stages
+
+| # | Stage | What it does |
+|---|-------|--------------|
+| 1 | Checkout | Gets the code from GitHub (`checkout scm`) |
+| 2 | Build | Creates a Python virtual environment and installs the dependencies of both services and pytest |
+| 3 | Test | Runs the pytest suites of booking-api and validation-service; JUnit reports are shown in Jenkins |
+| 4 | Build Docker Images | Builds the three Docker images |
+| 5 | Tag Images | Tags the images `<build number>-<git short commit>` (for example `3-d56dafa`) |
+| 6 | Push Images | Logs in to Docker Hub and pushes the three tagged images |
+| 7 | Deploy to Kubernetes | `kubectl apply -f k8s/`, then `kubectl set image` with the new tag, then `kubectl rollout status` waits until the new pods are ready |
+
+If a stage fails, the next stages are skipped: a failing test means nothing is built, pushed or deployed.
+
+### Trigger
+
+Jenkins checks the GitHub repository every ~2 minutes (`pollSCM`) and starts a build when `main` has changed (a push or a merged pull request). `githubPush()` is also declared, so a GitHub webhook can trigger the build instantly when Jenkins is reachable from the internet.
+
+### Images and versions
+
+Images are published on Docker Hub: `meriemtouil/transit-booking`, `meriemtouil/transit-validation` and `meriemtouil/transit-frontend`. Every build gets a unique version tag (build number + commit), not only `latest`, so any version can be redeployed or rolled back.
+
+### Credentials (never stored in the repository)
+
+- `dockerhub-creds`: Docker Hub username and access token (Jenkins credential).
+- `kubeconfig`: secret file used by `kubectl` (Jenkins credential).
+- The database password is created once directly in the cluster:
+  `kubectl create secret generic transit-secret -n transit --from-literal=POSTGRES_PASSWORD=<password>`
+
+### Jenkins setup
+
+Jenkins runs in a Docker container (with Python 3, the Docker CLI and kubectl; the host Docker socket is mounted) on `http://localhost:8082`. The job `smart-transit-pipeline` uses "Pipeline script from SCM": Git, branch `*/main`, script path `Jenkinsfile`.
+
+### Demonstrated scenarios
+
+- Successful run: all 7 stages green, new version deployed.
+- Failing test: stage 3 fails, stages 4 to 7 are skipped, the deployed version does not change.
+- Code change: a merged change produces a new image tag and the running application is updated.
