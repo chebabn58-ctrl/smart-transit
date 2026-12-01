@@ -6,6 +6,7 @@ pipeline {
 
     triggers {
         githubPush()   // triggered by the GitHub webhook on push/merge
+        pollSCM('H/2 * * * *')   // fallback: Jenkins checks GitHub every ~2 min (a local Jenkins cannot receive webhooks)
     }
 
     environment {
