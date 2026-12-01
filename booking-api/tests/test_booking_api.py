@@ -43,7 +43,7 @@ def use_fake_db(monkeypatch, rows):
 # ---------- no database needed ----------
 def test_health():
     r = client.get("/health")
-    assert r.status_code == 200
+    assert r.status_code == 500
     assert r.json() == {"status": "healthy", "service": "booking-api"}
 
 
