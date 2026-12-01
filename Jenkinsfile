@@ -12,7 +12,8 @@ pipeline {
         REGISTRY_USER    = 'CHANGE_ME_DOCKERHUB_USER'
         BOOKING_IMAGE    = "${REGISTRY_USER}/transit-booking"
         VALIDATION_IMAGE = "${REGISTRY_USER}/transit-validation"
-        K8S_NAMESPACE    = 'transit'          // CHANGE ME (ask Maroua)
+        FRONTEND_IMAGE   = "${REGISTRY_USER}/transit-frontend"
+        K8S_NAMESPACE    = 'transit'
     }
 
     stages {
@@ -57,6 +58,7 @@ pipeline {
                 sh '''
                     docker build -t transit-booking:build    ./booking-api
                     docker build -t transit-validation:build ./validation-service
+                    docker build -t transit-frontend:build   ./frontend
                 '''
             }
         }
@@ -72,6 +74,7 @@ pipeline {
                 sh '''
                     docker tag transit-booking:build    ${BOOKING_IMAGE}:${IMAGE_TAG}
                     docker tag transit-validation:build ${VALIDATION_IMAGE}:${IMAGE_TAG}
+                    docker tag transit-frontend:build   ${FRONTEND_IMAGE}:${IMAGE_TAG}
                 '''
             }
         }
@@ -86,6 +89,7 @@ pipeline {
                         echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin
                         docker push ${BOOKING_IMAGE}:${IMAGE_TAG}
                         docker push ${VALIDATION_IMAGE}:${IMAGE_TAG}
+                        docker push ${FRONTEND_IMAGE}:${IMAGE_TAG}
                     '''
                 }
             }
@@ -97,14 +101,17 @@ pipeline {
                     sh '''
                         kubectl apply -f k8s/ -n ${K8S_NAMESPACE}
 
-                        # CHANGE ME: deployment/container names must match Maroua's manifests
-                        kubectl set image deployment/booking-service \
-                            booking-service=${BOOKING_IMAGE}:${IMAGE_TAG} -n ${K8S_NAMESPACE}
+                        # Deployment name = container name = service folder name (agreed with the Kubernetes engineer)
+                        kubectl set image deployment/booking-api \
+                            booking-api=${BOOKING_IMAGE}:${IMAGE_TAG} -n ${K8S_NAMESPACE}
                         kubectl set image deployment/validation-service \
                             validation-service=${VALIDATION_IMAGE}:${IMAGE_TAG} -n ${K8S_NAMESPACE}
+                        kubectl set image deployment/frontend \
+                            frontend=${FRONTEND_IMAGE}:${IMAGE_TAG} -n ${K8S_NAMESPACE}
 
-                        kubectl rollout status deployment/booking-service    -n ${K8S_NAMESPACE} --timeout=120s
+                        kubectl rollout status deployment/booking-api        -n ${K8S_NAMESPACE} --timeout=120s
                         kubectl rollout status deployment/validation-service -n ${K8S_NAMESPACE} --timeout=120s
+                        kubectl rollout status deployment/frontend           -n ${K8S_NAMESPACE} --timeout=120s
                     '''
                 }
             }
