@@ -9,7 +9,7 @@ pipeline {
     }
 
     environment {
-        REGISTRY_USER    = 'CHANGE_ME_DOCKERHUB_USER'
+        REGISTRY_USER    = 'meriemtouil'
         BOOKING_IMAGE    = "${REGISTRY_USER}/transit-booking"
         VALIDATION_IMAGE = "${REGISTRY_USER}/transit-validation"
         FRONTEND_IMAGE   = "${REGISTRY_USER}/transit-frontend"
