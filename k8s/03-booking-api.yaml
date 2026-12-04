@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: booking-api
-          image: meriemtouil/transit-booking:2-f52fb4c   # Jenkins replaces the tag on every deploy
+          image: meriemtouil/transit-booking:student5-portfix   # Jenkins replaces the tag on every deploy
           ports:
             - containerPort: 8000
           env:

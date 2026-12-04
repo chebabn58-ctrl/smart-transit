@@ -1,4 +1,3 @@
-
 import os
 from dotenv import load_dotenv
 import psycopg
@@ -6,14 +5,26 @@ from psycopg.rows import dict_row
 
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL")
-
-if not DATABASE_URL:
-    raise RuntimeError("DATABASE_URL is not configured")
-
 
 def get_connection():
+    required_vars = [
+        "POSTGRES_DB",
+        "POSTGRES_USER",
+        "POSTGRES_PASSWORD"
+    ]
+
+    missing = [var for var in required_vars if not os.getenv(var)]
+
+    if missing:
+        raise RuntimeError(
+            f"Missing database environment variables: {', '.join(missing)}"
+        )
+
     return psycopg.connect(
-        DATABASE_URL,
+        host=os.getenv("POSTGRES_HOST", "postgres"),
+        port=int(os.getenv("DB_PORT", "5432")),
+        dbname=os.getenv("POSTGRES_DB"),
+        user=os.getenv("POSTGRES_USER"),
+        password=os.getenv("POSTGRES_PASSWORD"),
         row_factory=dict_row
     )
