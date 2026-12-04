@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: validation-service
-          image: meriemtouil/transit-validation:2-f52fb4c   # Jenkins replaces the tag on every deploy
+          image: meriemtouil/transit-validation:student5-bookworm   # Jenkins replaces the tag on every deploy
           ports:
             - containerPort: 8001
           env:
