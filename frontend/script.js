@@ -1,7 +1,7 @@
 
 // Adresses des deux API
-const BOOKING_API = "http://127.0.0.1:8000";
-const VALIDATION_API = "http://127.0.0.1:8001";
+const BOOKING_API = "http://localhost:8001";
+const VALIDATION_API = "http://localhost:8002";
 
 // Protection des textes affiches
 function escapeHTML(value) {

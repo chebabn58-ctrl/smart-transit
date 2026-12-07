@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: meriemtouil/transit-frontend:2-f52fb4c   # Jenkins replaces the tag on every deploy
+          image: meriemtouil/transit-frontend:student5-bookworm   # Jenkins replaces the tag on every deploy
           ports:
             - containerPort: 80
           readinessProbe:
